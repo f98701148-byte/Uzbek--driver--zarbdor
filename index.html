@@ -3,59 +3,241 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Uzbek Drive — Zarbdor</title>
+  <meta name="theme-color" content="#0b0f17" />
+  <title>Uzbek Drive: Zarbdor</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0d131a; font-family: system-ui, sans-serif; color: #f3f6fa; }
-    #hud { position: fixed; top: 12px; left: 12px; z-index: 20; background: rgba(12,18,26,.75); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; pointer-events: none; }
-    #hud .t { font-weight: 700; font-size: 12px; color: #ffd166; }
-    #hud .s { font-size: 10px; color: #b9c5d4; }
-    #hud .r { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; }
-    #hud .v { font-weight: 700; font-size: 16px; color: #fff; }
-    #bar { position: fixed; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; flex-wrap: wrap; max-width: 60vw; }
-    .btn { background: rgba(15,23,34,.84); color: #eef3f9; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; padding: 6px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    #mini { position: fixed; bottom: 12px; left: 12px; z-index: 20; width: 136px; height: 136px; border-radius: 12px; background: rgba(10,15,22,.8); border: 1px solid rgba(255,255,255,.16); pointer-events: none; }
-    #pad { position: fixed; bottom: 14px; right: 14px; z-index: 25; display: flex; gap: 8px; align-items: flex-end; }
-    .g { display: flex; gap: 6px; }
-    .tb { width: 52px; height: 52px; border-radius: 14px; background: rgba(15,23,34,.85); border: 1px solid rgba(255,255,255,.22); color: #fff; font-size: 16px; font-weight: 700; touch-action: none; }
-    .tb.w { width: 58px; height: 88px; font-size: 12px; }
-    #toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: rgba(15,23,34,.92); border: 1px solid rgba(255,209,102,.45); color: #ffd166; padding: 6px 12px; border-radius: 999px; font-size: 11px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
-    #toast.show { opacity: 1; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0b0f17; color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif; touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud-top {
+      position: fixed; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 10;
+    }
+    .badge {
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255,255,255,0.14);
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; backdrop-filter: blur(6px);
+    }
+    .controls {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      z-index: 10; pointer-events: none;
+    }
+    .group { display: flex; gap: 10px; pointer-events: auto; }
+    button {
+      width: 66px; height: 66px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    button:active { transform: scale(0.95); background: rgba(37, 99, 235, 0.85); }
+    #err {
+      position: fixed; bottom: 92px; left: 10px; right: 10px;
+      font-size: 11px; color: #fca5a5; text-align: center; pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="t">ZARBDOR • ADIROBOD OSM</div>
-    <div class="s">4-maktab va Gumbuloq masjidi</div>
-    <div class="r">
-      <div><div class="v" id="spd">0</div><div>km/h</div></div>
-      <div><div class="v" id="gr">D</div><div>Rejim</div></div>
-      <div><div class="v" id="fps">60</div><div>FPS</div></div>
+  <div class="hud-top">
+    <div class="badge">ZARBDOR • ADIROBOD</div>
+    <div class="badge" id="speed">0 km/h</div>
+  </div>
+  <div id="err"></div>
+  <div class="controls">
+    <div class="group">
+      <button id="left">◀</button>
+      <button id="right">▶</button>
+    </div>
+    <div class="group">
+      <button id="brake">STOP</button>
+      <button id="gas">GAS</button>
     </div>
   </div>
-  <div id="bar">
-    <button class="btn" id="b-gfx">Ultra HDR</button>
-    <button class="btn" id="b-time">Quyosh</button>
-    <button class="btn" id="b-mode">Tushish (F)</button>
-    <button class="btn" id="b-rst">Reset (R)</button>
-  </div>
-  <canvas id="mini" width="136" height="136"></canvas>
-  <div id="pad">
-    <div class="g">
-      <button class="tb" id="t-l">◀</button>
-      <button class="tb" id="t-r">▶</button>
-      <button class="tb" id="t-p">P</button>
-    </div>
-    <div class="g">
-      <button class="tb w" id="t-s">REV</button>
-      <button class="tb w" id="t-w">GAS</button>
-    </div>
-  </div>
-  <div id="toast"></div>
 
-  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script>
-    const OSM = `<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"><bounds minlat="40.1522600" minlon="68.0452400" maxlat="40.1551100" maxlon="68.0534800"/><node id="1857101733" lat="40.1513725" lon="68.0542273"/><node id="4838479193" lat="40.1522129" lon="68.0470861"/><node id="4838479203" lat="40.1540513" lon="68.0490102"/><node id="4838479204" lat="40.1538594" lon="68.0490657"/><node id="4838479205" lat="40.1538009" lon="68.0487193"/><node id="4838479206" lat="40.1539929" lon="68.0486638"/><node id="4838479207" lat="40.1542806" lon="68.0485807"/><node id="4838479208" lat="40.1542599" lon="68.0484577"/><node id="4838479209" lat="40.1536577" lon="68.0486317"/><node id="4838479210" lat="40.1537583" lon="68.0492281"/><node id="4838479211" lat="40.1543603" lon="68.0490543"/><node id="4838479212" lat="40.1543388" lon="68.0489272"/><node id="4838479213" lat="40.1541483" lon="68.0489822"/><node id="4838479214" lat="40.1540899" lon="68.0486358"/><node id="4838479937" lat="40.1524128" lon="68.0520509"/><node id="4838479938" lat="40.1538639" lon="68.0516417"/><node id="4838479939" lat="40.1522445" lon="68.0510054"/><node id="4838479940" lat="40.1536886" lon="68.0506221"/><node id="4838479941" lat="40.1515377" lon="68.0500358"/><node id="4838479942" lat="40.1535133" lon="68.0495147"/><node id="4838479943" lat="40.1513172" lon="68.0486541"/><node id="4838479948" lat="40.1540441" lon="68.0527417"/><node id="4838479950" lat="40.1526812" lon="68.0482883"/><node id="4838479951" lat="40.1529108" lon="68.0483902"/><node id="4838479952" lat="40.1532675" lon="68.0486048"/><node id="4838479953" lat="40.1533905" lon="68.0487389"/><node id="4838479954" lat="40.1541565" lon="68.0534245"/><node id="4838479955" lat="40.1524229" lon="68.0483473"/><node id="4838479961" lat="40.1521390" lon="68.0465623"/><node id="7139631887" lat="40.1545520" lon="68.0456945"/><node id="7973575595" lat="40.1537381" lon="68.0452707"/><node id="7973575596" lat="40.1534776" lon="68.0482983"/><node id="7973575598" lat="40.1543897" lon="68.0480733"/><node id="7973575599" lat="40.1544782" lon="68.0477983"/><node id="7973575600" lat="40.1547057" lon="68.0463740"/><node id="7973575601" lat="40.1547221" lon="68.0461943"/><node id="7973575602" lat="40.1547652" lon="68.0457437"/><node id="7973575603" lat="40.1547703" lon="68.0456268"/><node id="7973575620" lat="40.1539518" lon="68.0521945"/><node id="7973575621" lat="40.1546341" lon="68.0468846"/><node id="14298127433" lat="40.1544950" lon="68.0482523"/><node id="14298127434" lat="40.1545815" lon="68.0487204"/><node id="14298127435" lat="40.1543970" lon="68.0487788"/><node id="14298127436" lat="40.1543104" lon="68.0483108"/><node id="14298127437" lat="40.1545650" lon="68.0481482"/><node id="14298127438" lat="40.1534451" lon="68.0484349"/><node id="14298127439" lat="40.1537075" lon="68.0501549"/><node id="14298127440" lat="40.1547516" lon="68.0498895"/><node id="14298127441" lat="40.1550832" lon="68.0470700"/><node id="14298127444" lat="40.1552865" lon="68.0512320"/><node id="14335253844" lat="40.1546045" lon="68.0458336"/><node id="14335253845" lat="40.1544359" lon="68.0459424"/><node id="14335253846" lat="40.1543835" lon="68.0458033"/><way id="491761405"><nd ref="4838479214"/><nd ref="4838479213"/><nd ref="4838479212"/><nd ref="4838479211"/><nd ref="4838479210"/><nd ref="4838479209"/><nd ref="4838479208"/><nd ref="4838479207"/><nd ref="4838479214"/></way><way id="491761413"><nd ref="4838479954"/><nd ref="4838479948"/><nd ref="7973575620"/><nd ref="4838479938"/><nd ref="4838479940"/><nd ref="4838479942"/><nd ref="4838479953"/><nd ref="4838479952"/><nd ref="4838479951"/><nd ref="4838479950"/><nd ref="4838479955"/><nd ref="4838479943"/><tag k="highway" v="residential"/></way><way id="854955285"><nd ref="7973575603"/><nd ref="7973575602"/><nd ref="7973575601"/><nd ref="7973575600"/><nd ref="7973575621"/><nd ref="7973575599"/><nd ref="7973575598"/><nd ref="7973575596"/><nd ref="4838479952"/><tag k="highway" v="residential"/></way><way id="1569574455"><nd ref="14298127433"/><nd ref="14298127434"/><nd ref="14298127435"/><nd ref="14298127436"/><nd ref="14298127433"/><tag k="leisure" v="pitch"/></way><way id="1569574456"><nd ref="14298127437"/><nd ref="14298127438"/><nd ref="14298127439"/><nd ref="14298127440"/><nd ref="14298127437"/><tag k="amenity" v="school"/><tag k="name" v="Zarbdor tumani 4-maktab"/></way><way id="1573846163"><nd ref="7139631887"/><nd ref="14335253844"/><nd ref="14335253845"/><nd ref="14335253846"/><nd ref="7139631887"/><tag k="building" v="yes"/><tag k="name" v="Gumbuloq jome masjidi"/></way></osm>`;
+    const input = { gas: false, brake: false, left: false, right: false };
+    const bind = (id, key) => {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); input[key] = true; };
+      const off = (e) => { e.preventDefault(); input[key] = false; };
+      ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => el.addEventListener(ev, on, { passive: false }));
+      ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'mouseup'].forEach(ev => el.addEventListener(ev, off));
+    };
+    bind('gas', 'gas'); bind('brake', 'brake'); bind('left', 'left'); bind('right', 'right');
 
-    const toast = document.getElementById('toast');
-    const msg = t => { toast.textContent = t; toast.classList.add('show'); clearTimeout(msg._t); msg._t = setTimeout(() => toast.classList.remove
+    const speedEl = document.getElementById('speed');
+    const errEl = document.getElementById('err');
+    window.onerror = (msg) => { errEl.textContent = 'JS: ' + msg; };
+
+    // Adirobod (40.152–40.155 N, 68.045–68.053 E) asosida soddalashtirilgan ko'cha tarmog'i
+    const roads = [
+      { x1: -450, y1: -120, x2: 450, y2: -120 },
+      { x1: -450, y1: 120,  x2: 450, y2: 120 },
+      { x1: -220, y1: -360, x2: -220, y2: 360 },
+      { x1: 60,   y1: -360, x2: 60,   y2: 360 },
+      { x1: 300,  y1: -360, x2: 300,  y2: 360 }
+    ];
+
+    const state = { x: 0, y: 120, angle: 0, speed: 0 };
+
+    function start2DFallback() {
+      const canvas = document.createElement('canvas');
+      document.body.prepend(canvas);
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width = window.innerWidth * devicePixelRatio;
+        canvas.height = window.innerHeight * devicePixelRatio;
+        ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+
+        if (input.gas) state.speed = Math.min(state.speed + 140 * dt, 240);
+        else if (input.brake) state.speed = Math.max(state.speed - 240 * dt, -80);
+        else state.speed *= Math.pow(0.25, dt);
+
+        if (Math.abs(state.speed) > 4) {
+          const dir = state.speed >= 0 ? 1 : -1;
+          const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          state.angle += turn * 2.4 * dt * dir;
+        }
+
+        state.x += Math.cos(state.angle) * state.speed * dt;
+        state.y += Math.sin(state.angle) * state.speed * dt;
+
+        const w = window.innerWidth, h = window.innerHeight;
+        ctx.fillStyle = '#14261c';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        ctx.translate(w / 2 - state.x, h / 2 - state.y);
+
+        // Ko'chalar
+        ctx.lineCap = 'round';
+        for (const r of roads) {
+          ctx.strokeStyle = '#2c333d';
+          ctx.lineWidth = 54;
+          ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke();
+
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([14, 14]);
+          ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Mashina
+        ctx.save();
+        ctx.translate(state.x, state.y);
+        ctx.rotate(state.angle);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-20, -11, 40, 22);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(2, -8, 11, 16);
+        ctx.restore();
+        ctx.restore();
+
+        speedEl.textContent = Math.round(Math.abs(state.speed) * 0.45) + ' km/h';
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = () => {
+      try {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x16261d);
+        const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        document.body.prepend(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(1400, 1400),
+          new THREE.MeshStandardMaterial({ color: 0x1f3a29 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        for (const r of roads) {
+          const dx = r.x2 - r.x1, dz = r.y2 - r.y1;
+          const len = Math.hypot(dx, dz);
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, 0.3, 28), roadMat);
+          mesh.position.set((r.x1 + r.x2) / 2, 0.15, (r.y1 + r.y2) / 2);
+          mesh.rotation.y = -Math.atan2(dz, dx);
+          scene.add(mesh);
+        }
+
+        const car = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 1.6, 2.2),
+          new THREE.MeshStandardMaterial({ color: 0xef4444 })
+        );
+        car.position.set(0, 1.1, 120);
+        scene.add(car);
+
+        let last = performance.now();
+        function animate(now) {
+          const dt = Math.min((now - last) / 1000, 0.05);
+          last = now;
+
+          if (input.gas) state.speed = Math.min(state.speed + 45 * dt, 65);
+          else if (input.brake) state.speed = Math.max(state.speed - 75 * dt, -22);
+          else state.speed *= Math.pow(0.25, dt);
+
+          if (Math.abs(state.speed) > 0.5) {
+            const dir = state.speed >= 0 ? 1 : -1;
+            const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+            state.angle += turn * 2.1 * dt * dir;
+          }
+
+          state.x += Math.cos(state.angle) * state.speed * dt;
+          state.y += Math.sin(state.angle) * state.speed * dt;
+
+          car.position.set(state.x, 1.1, state.y);
+          car.rotation.y = -state.angle;
+
+          camera.position.set(
+            state.x - Math.cos(state.angle) * 14,
+            8,
+            state.y - Math.sin(state.angle) * 14
+          );
+          camera.lookAt(car.position);
+
+          speedEl.textContent = Math.round(Math.abs(state.speed) * 2.2) + ' km/h';
+          renderer.render(scene, camera);
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+
+        window.addEventListener('resize', () => {
+          camera.aspect = innerWidth / innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(innerWidth, innerHeight);
+        });
+      } catch (e) {
+        errEl.textContent = 'WebGL fallback: ' + e.message;
+        start2DFallback();
+      }
+    };
+    s.onerror = () => {
+      errEl.textContent = 'CDN bloklangan — 2D rejim yoqildi';
+      start2DFallback();
+    };
+    document.head.appendChild(s);
+  </script>
+</body>
+</html>
